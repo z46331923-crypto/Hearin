@@ -165,17 +165,17 @@ let eventChannel
 const page = getCurrentInstance().proxy
 
 const syncPlayingState = () => {
-  isPlaying.value = !!mediaElement && !mediaElement.paused && !mediaElement.ended
+  isPlaying.value = !!loadedMediaId && !!mediaElement && !mediaElement.paused && !mediaElement.ended
 }
 
 const syncCurrentTime = () => {
-  currentTime.value = mediaElement && Number.isFinite(mediaElement.currentTime)
+  currentTime.value = loadedMediaId && mediaElement && Number.isFinite(mediaElement.currentTime)
     ? Math.max(0, mediaElement.currentTime)
     : 0
 }
 
 const syncDuration = () => {
-  duration.value = mediaElement && Number.isFinite(mediaElement.duration) && mediaElement.duration > 0
+  duration.value = loadedMediaId && mediaElement && Number.isFinite(mediaElement.duration) && mediaElement.duration > 0
     ? mediaElement.duration
     : 0
 }
@@ -208,7 +208,7 @@ const seek = (event) => {
 
 const handleEnded = () => {
   // 忽略切歌后可能到达的旧结束事件。
-  if (!mediaElement?.ended) return
+  if (!loadedMediaId || isSwitchingMedia.value || !mediaElement?.ended) return
   syncPlayingState()
   if (playMode.value === 'single') {
     restartTrack()
@@ -258,11 +258,14 @@ const getObjectUrl = async (mediaId, requestId) => {
 }
 
 const waitForMetadata = (objectUrl, requestId) => new Promise((resolve, reject) => {
+  const element = mediaElement
   let settled = false
   let cancel
+  let timer
   const cleanup = () => {
-    mediaElement?.removeEventListener('loadedmetadata', handleLoadedMetadata)
-    mediaElement?.removeEventListener('error', handleError)
+    clearTimeout(timer)
+    element?.removeEventListener('loadedmetadata', handleLoadedMetadata)
+    element?.removeEventListener('error', handleError)
     if (cancelPendingMetadataWait === cancel) cancelPendingMetadataWait = null
   }
   const finish = (callback, value) => {
@@ -279,21 +282,38 @@ const waitForMetadata = (objectUrl, requestId) => new Promise((resolve, reject) 
     finish(resolve, true)
   }
   const handleError = () => {
-    const code = mediaElement?.error?.code ?? '未知'
+    if (requestId !== mediaRequestId) {
+      finish(resolve, false)
+      return
+    }
+    const code = element?.error?.code ?? '未知'
     finish(reject, new Error(`浏览器无法加载媒体（错误码 ${code}）`))
   }
   cancel = () => finish(resolve, false)
+  if (!element || requestId !== mediaRequestId) {
+    cancel()
+    return
+  }
   cancelPendingMetadataWait?.()
   cancelPendingMetadataWait = cancel
-  mediaElement.addEventListener('loadedmetadata', handleLoadedMetadata)
-  mediaElement.addEventListener('error', handleError)
-  mediaElement.src = objectUrl
-  mediaElement.load()
-  if (mediaElement.readyState >= 1) queueMicrotask(handleLoadedMetadata)
+  timer = setTimeout(() => {
+    if (requestId !== mediaRequestId) cancel()
+    else finish(reject, new Error('媒体信息加载超过 15 秒，请重试'))
+  }, 15000)
+  element.addEventListener('loadedmetadata', handleLoadedMetadata)
+  element.addEventListener('error', handleError)
+  try {
+    element.src = objectUrl
+    element.load()
+    if (element.readyState >= 1) queueMicrotask(handleLoadedMetadata)
+  } catch (error) {
+    finish(reject, error)
+  }
 })
 
 const setMediaSource = async (mediaId, objectUrl, requestId) => {
   if (!mediaElement || requestId !== mediaRequestId) return false
+  loadedMediaId = ''
   const loaded = await waitForMetadata(objectUrl, requestId)
   if (!loaded || requestId !== mediaRequestId) return false
   loadedMediaId = mediaId
@@ -362,6 +382,7 @@ const playAtIndex = async (index) => {
     mediaMode.value = 'audio'
     // 保留选中项，允许用户继续切换到其他 Track。
     console.error(`无法加载 Track「${track.title}」：`, error)
+    uni.showToast({ title: '媒体加载失败，请点击播放重试或切换其他视频', icon: 'none' })
   } finally {
     if (requestId === mediaRequestId) isSwitchingMedia.value = false
   }
@@ -379,7 +400,7 @@ const toggleMediaMode = async () => {
     wasPlaying: !mediaElement.paused && !mediaElement.ended,
     rate: mediaElement.playbackRate
   }
-  const requestId = beginMediaRequest()
+  let requestId = beginMediaRequest()
 
   // 旧 Track 和提取失败 Track 的两种模式都使用原视频，只切换画面显示。
   if (targetMediaId === previousMediaId) {
@@ -402,16 +423,27 @@ const toggleMediaMode = async () => {
   } catch (error) {
     if (requestId !== mediaRequestId) return
     console.error(`无法切换到${targetMode === 'video' ? '视频' : '音频'}模式：`, error)
+    // 恢复使用新的请求编号，失败来源的异步结果不再有效。
+    requestId = beginMediaRequest()
     mediaMode.value = previousMode
     try {
-      if (sourceChanged && previousObjectUrl) {
+      if (sourceChanged) {
+        if (!previousObjectUrl) throw new Error('原媒体地址已失效')
         const restored = await setMediaSource(previousMediaId, previousObjectUrl, requestId)
-        if (restored) await restoreMediaState(savedState, requestId)
+        if (!restored) return
+        await restoreMediaState(savedState, requestId)
       } else if (savedState.wasPlaying) {
         await resumePlayback(requestId)
       }
+      if (requestId !== mediaRequestId) return
+      uni.showToast({ title: '切换失败，已恢复原媒体', icon: 'none' })
     } catch (restoreError) {
-      if (requestId === mediaRequestId) console.error('恢复原播放媒体失败：', restoreError)
+      if (requestId !== mediaRequestId) return
+      console.error('恢复原播放媒体失败：', restoreError)
+      const index = currentIndex.value
+      clearMedia()
+      currentIndex.value = index
+      uni.showToast({ title: '媒体加载失败，请点击播放重试或切换其他视频', icon: 'none', duration: 3500 })
     }
   } finally {
     if (requestId === mediaRequestId) isSwitchingMedia.value = false

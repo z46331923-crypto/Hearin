@@ -13,16 +13,28 @@
       @click="openPlayer(index)"
     >
       <text class="track-title">{{ track.title }}</text>
-      <button class="rename-button" :aria-label="`重命名 ${track.title}`" @click.stop="renameTrack(track)">
+      <button class="rename-button" :disabled="isImporting" :aria-label="`重命名 ${track.title}`" @click.stop="renameTrack(track)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m16 3 5 5L8 21H3v-5L16 3Zm-3 3 5 5" />
         </svg>
       </button>
-      <button class="delete-button" :aria-label="`删除 ${track.title}`" @click.stop="confirmDelete(track)">
+      <button class="delete-button" :disabled="isImporting" :aria-label="`删除 ${track.title}`" @click.stop="confirmDelete(track)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
         </svg>
       </button>
+    </view>
+
+    <view v-if="isImporting" class="import-overlay" @click.stop @touchmove.prevent>
+      <view class="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title" @click.stop>
+        <text id="import-title" class="import-title">正在导入视频</text>
+        <text class="import-detail">{{ importCurrent }} / {{ importTotal }}</text>
+        <text class="import-file">{{ importFileName }}</text>
+        <text class="import-stage">{{ importStage }}</text>
+        <button class="cancel-import-button" :disabled="isCancelling" @click="cancelImport">
+          {{ isCancelling ? '正在取消…' : '取消导入' }}
+        </button>
+      </view>
     </view>
 
   </view>
@@ -37,10 +49,47 @@ import { extractAudio } from '../../services/audioExtraction.js'
 
 const tracks = ref([])
 const isImporting = ref(false)
+const isCancelling = ref(false)
+const importCurrent = ref(0)
+const importTotal = ref(0)
+const importFileName = ref('')
+const importStage = ref('')
 const pendingDeletes = new Set()
 const pendingRenames = new Set()
+let importAbortController = null
+
+const isAbortError = (error) => error?.name === 'AbortError'
+
+const isQuotaExceededError = (error) => {
+  let current = error
+  const visited = new Set()
+  while (current && !visited.has(current)) {
+    if (current.name === 'QuotaExceededError') return true
+    visited.add(current)
+    current = current.cause
+  }
+  return false
+}
+
+const resetImportState = () => {
+  isImporting.value = false
+  isCancelling.value = false
+  importCurrent.value = 0
+  importTotal.value = 0
+  importFileName.value = ''
+  importStage.value = ''
+  importAbortController = null
+}
+
+const cancelImport = () => {
+  if (!isImporting.value || isCancelling.value) return
+  isCancelling.value = true
+  importStage.value = '正在取消导入'
+  importAbortController?.abort()
+}
 
 const renameTrack = async (track) => {
+  if (isImporting.value) return
   if (pendingRenames.has(track.id) || pendingDeletes.has(track.id)) return
   pendingRenames.add(track.id)
   try {
@@ -70,6 +119,7 @@ const renameTrack = async (track) => {
 }
 
 const confirmDelete = async (track) => {
+  if (isImporting.value) return
   if (pendingDeletes.has(track.id) || pendingRenames.has(track.id)) return
   pendingDeletes.add(track.id)
   try {
@@ -102,6 +152,10 @@ onLoad(() => {
 
 // 只传递元数据队列，播放器按需从数据库读取媒体。
 const openPlayer = (index) => {
+  if (isImporting.value) {
+    uni.showToast({ title: '正在导入视频，请稍候', icon: 'none' })
+    return
+  }
   const queue = tracks.value.slice()
   uni.navigateTo({
     url: '/pages/player/player',
@@ -115,7 +169,10 @@ const openPlayer = (index) => {
 }
 
 const selectVideos = () => {
-  if (isImporting.value) return
+  if (isImporting.value) {
+    uni.showToast({ title: '正在导入视频，请稍候', icon: 'none' })
+    return
+  }
   const input = document.createElement('input')
 
   input.type = 'file'
@@ -124,28 +181,65 @@ const selectVideos = () => {
 
   input.onchange = async (event) => {
     const files = Array.from(event.target.files || [])
+    input.onchange = null
     if (!files.length) return
+
+    const controller = new AbortController()
+    importAbortController = controller
     isImporting.value = true
+    isCancelling.value = false
+    importCurrent.value = 1
+    importTotal.value = files.length
+    importFileName.value = files[0].name
+    importStage.value = '正在读取视频信息'
+
+    const results = {
+      complete: 0,
+      originalOnly: 0,
+      failed: 0,
+      quotaExceeded: 0
+    }
+
     try {
       // 避免启动恢复的结果覆盖刚导入的数据。
       await restorePromise
       // 同一批文件逐个提取，避免多个 FFmpeg Worker 同时占用大量内存。
-      for (const file of files) {
+      for (let index = 0; index < files.length; index += 1) {
+        if (controller.signal.aborted) break
+
+        const file = files[index]
+        importCurrent.value = index + 1
+        importFileName.value = file.name
+        importStage.value = '正在读取视频信息'
+
         let duration
         try {
           duration = await readDuration(file)
         } catch (error) {
+          if (controller.signal.aborted) break
           console.error(`无法读取「${file.name}」的媒体信息，未导入：`, error)
+          results.failed += 1
           continue
         }
+        if (controller.signal.aborted) break
 
         let audioBlob = null
         try {
-          const extraction = await extractAudio(file)
+          const extraction = await extractAudio(file, {
+            signal: controller.signal,
+            onStatus: (status) => {
+              if (controller.signal.aborted) return
+              importStage.value = status === 'loading'
+                ? '正在加载音频提取引擎'
+                : '正在提取音频'
+            }
+          })
           audioBlob = extraction.blob
         } catch (error) {
+          if (isAbortError(error) || controller.signal.aborted) break
           console.error(`「${file.name}」音频提取失败，将保存原视频：`, error)
         }
+        if (controller.signal.aborted) break
 
         const track = {
           id: crypto.randomUUID(),
@@ -161,18 +255,47 @@ const selectVideos = () => {
           } : {})
         }
 
+        importStage.value = '正在保存文件'
         try {
+          // 保存开始后不再用 AbortSignal 干预，等待 IndexedDB 事务提交或回滚。
           await saveTrack(track, file, audioBlob)
           tracks.value.push(track)
-          if (!audioBlob) uni.showToast({ title: '音频提取失败，已保存原视频', icon: 'none' })
+          if (audioBlob) results.complete += 1
+          else results.originalOnly += 1
         } catch (error) {
           console.error(`保存「${file.name}」到本地数据库失败，未加入列表：`, error)
-          uni.showToast({ title: '本地保存失败，请重试', icon: 'none' })
+          results.failed += 1
+          if (isQuotaExceededError(error)) results.quotaExceeded += 1
+        }
+
+        // 用户可能在 IndexedDB 事务执行期间点击取消；事务完成后再停止。
+        if (controller.signal.aborted) break
+      }
+    } catch (error) {
+      console.error('批量导入发生未预期错误：', error)
+      if (!controller.signal.aborted) results.failed += 1
+    } finally {
+      const successCount = results.complete + results.originalOnly
+      const wasCancelled = controller.signal.aborted
+      const resultPrefix = wasCancelled ? '已取消导入' : '导入完成'
+      let resultText
+
+      if (!wasCancelled && files.length === 1) {
+        if (results.complete === 1) resultText = '导入成功'
+        else if (results.originalOnly === 1) resultText = '导入成功，音频提取失败，将使用原视频播放'
+        else resultText = '导入失败'
+      } else {
+        resultText = `${resultPrefix}：${successCount} 个成功，${results.failed} 个失败`
+        if (results.originalOnly > 0) {
+          resultText += `，${results.originalOnly} 个将使用原视频播放`
         }
       }
-    } finally {
-      isImporting.value = false
-      input.onchange = null
+      if (results.quotaExceeded > 0) {
+        resultText += '；浏览器存储空间不足，请清理空间后重试'
+      }
+
+      resetImportState()
+      uni.showToast({ title: resultText, icon: 'none', duration: 3500 })
     }
   }
 
@@ -212,5 +335,43 @@ const selectVideos = () => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.import-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.import-modal {
+  width: min(360px, 100%);
+  padding: 24px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.import-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.import-detail,
+.import-file,
+.import-stage {
+  overflow-wrap: anywhere;
+}
+
+.cancel-import-button {
+  margin-top: 6px;
 }
 </style>
