@@ -4,6 +4,8 @@
 
 Hearin — Personal Listening Library · 私人聆听库
 
+**Music Moments 增补：2026-11-28｜保持文档版本 V1.2，原章节与历史修订记录保留。**
+
 > 本文件在 V1.1 上完善并收敛，作为后续交互设计、UI 视觉设计和技术方案的统一产品依据。已确认需求不因文档仍待评审而重新开放；Proposal 不因写入本文件而自动确认。完成本轮后不继续扩展 IA 范围，不自行进入下一阶段。
 
 ## 1. 产品定位与核心理念
@@ -42,6 +44,8 @@ Hearin 是围绕私人声音建立的 Personal Listening Library。现场演唱�
 | S5 | V1.0 文档编写请求 | 确定必须覆盖 Home、Player、Profile、Settings、二级页面及指定核心流程；并未自动确定其布局、交互规则或版本优先级。 |
 | S6 | 用户 V1.1 定向修订要求 | 直接确认历史方案 A、Media Overview、Track 私人属性、三级红心与 Liked Songs、持久播放偏好、Light/Dark 及导入目标歌单。其明确内容更新 V1.0 中的证据缺口与错误待定标记。 |
 | S7 | 本次 V1.2 最终修订要求（用户粘贴文本） | 确认 C15–C21、四个一级页面、Statistics 与 History 独立且清历史不清零累计值；限定 IA 范围与四份文档边界。 |
+| S8 | 同项目《Hearin V0.3 核心交互设计说明 V1.1》第 2–7、9–10 节 | 核对 Profile/Your Space、Collections、Your Memories、Your Listening 的既有定位与数据边界；两份旧文档未同步事项仅记录于第 16.5 节，本轮不改其他模块。 |
+| S9 | 用户 2026-11-28 的 Music Moments 定向增补要求 | 本轮功能范围、节点来源、编辑删除、自然日合并、主视图、歌曲属性关系、时间线和视觉概念的已确认依据。 |
 
 S1 历史正文读取有限，但 S6/S7 的直接确认已补足对应决定，不再以“前者/OK”缺失为由重新询问。V1.2 沿用原读取基线，不声称本轮重新检查代码或运行应用。
 
@@ -61,6 +65,8 @@ S1 历史正文读取有限，但 S6/S7 的直接确认已补足对应决定，�
 ### 2.2 V0.3 范围
 
 **Confirmed**：四个一级页面 Home、Player、Profile、Settings；视频导入与音频提取基线、纯音频直接导入；全局持续播放及 Home/Profile Mini Player；C03–C04、C07–C21 所规定的属性、组织、历史、概览、偏好及播放安排能力。
+
+**Confirmed（本轮增补，S9）**：Music Moments（音乐时刻）正式纳入 V0.3，为 Your Space 中独立入口；不隶属于 Collections、Your Memories 或 Your Listening。完整规则见第 8.14 节，增补决定登记见第 13.1 节。此次仅按最新授权扩展该功能，不重新开放其他模块范围。
 
 **Proposal**：第 4–7 节对二级页的规范归属和模块承载方式；Home 摘要、笔记索引、手动排序、批量操作、主题持久化等既有增强提案。范围与分批建议见第 11 节，不将尚未批准的增强视作承诺。
 
@@ -116,6 +122,7 @@ Hearin
 │  └─ Add or Adjust Playlists [Track 归属功能界面]
 ├─ Profile [一级]
 │  ├─ Media Overview [页内模块：Media / Playlists / Listening Time]
+│  ├─ Music Moments [Your Space 独立入口；Confirmed，见第 8.14 节]
 │  ├─ Playlists → Playlist Detail [共享]
 │  ├─ Liked Songs [二级：系统自动集合]
 │  ├─ Listening History [共享]
@@ -130,6 +137,8 @@ Hearin
 ```
 
 Track Actions、三级红心、Emotion 选择、Notes 编辑、创建歌单、导入阶段/结果等是对应页面的功能界面；不强行为每项创建独立路由。Mini Player 是共享全局组件，既不是第五个一级页，也不拥有独立 Context。
+
+Music Moments 的所属模块名称为 **Your Space**。[Confirmed，S9] 上树在既有 Profile 职责位置标出该独立入口，用于对接现有章节；不据此全局改写 Profile 的名称、底部导航或独立路由形式。它与 Collections、Your Memories、Your Listening 并列，不作为三者的子功能。节点折叠详情为同一功能内的展开内容，不新增节点详情页。
 
 ### 4.2 可选增强提案（不属于基础页面树）
 
@@ -161,6 +170,7 @@ Home、Player、Profile、Settings 均属一级页面。[Confirmed S7] 一级页
 | Playlists / Playlist Detail | Profile 的组织领域；Home 共用快捷入口 | Home/Profile → 列表 → 详情；详情返回原列表入口。 |
 | Liked Songs | Profile | Profile → 系统集合 → Track/Player；不进入用户创建/删除歌单流程。 |
 | Listening History | Profile 的回访领域；Home 共用快捷入口 | Home/Profile → 历史 → Track/Player；返回原入口。 |
+| Music Moments | Your Space 的独立功能入口 | 从 Your Space 进入音乐时刻时间线；不经 Collections、Your Memories 或 Your Listening 作为其父级。具体路由承载未冻结，不新增节点详情页。 |
 | Track Detail | All Media 的内容详情；Player/各集合共享 | 任意 Track 入口指向同一 Track；返回调用方，不复制私人属性。 |
 | Appearance / Playback Preferences | Settings | 设置首页 → 子页 → 设置首页。 |
 
@@ -183,6 +193,7 @@ Import 属于 Home 的流程，Add Tracks/Edit Playlist 属于歌单详情，Pla
 | Player | 当前 Track、播放状态/进度、媒体模式、播放模式/倍速、私人属性及队列入口。 | C12/C15/C18–C21 Confirmed；纯音频无视频入口。Note Title 可以显示，正文主动打开完整查看。[C04] |
 | Mini Player（组件） | Home/Profile 显示当前全局播放上下文摘要，主体返回完整 Player。 | C15/C17 Confirmed；播放/暂停均保留，主动关闭才消失；按钮、关闭入口及后续状态 Open。 |
 | Profile / Media Overview | 自定义歌单、Liked Songs、History、设置；三项概览。 | C08 Confirmed：Media 为当前 Track 总数；Playlists 为自定义歌单数（不计 Liked Songs）；Listening Time 为实际累计。不是复杂分析仪表盘。 |
+| Music Moments | Your Space 中独立组织值得保留的音乐时刻；自动/手动来源统一，一日一主节点，支持编辑、删除、日期合并及年/月时间线组织。 | Confirmed MM01–MM09；客观行为来自 Listening，Emotion/Notes 沿用歌曲在 Memories 中的属性；不推断情绪、不设节点级笔记；主视图一首代表歌曲、至多一个客观特征。 |
 | Settings | 主题、偏好和本地数据说明。 | Light/Dark C13；模式/倍速跨 Track、刷新和重开恢复 C12；System/首次默认/主题持久化仍 Open/Proposal。 |
 | Import / Target Playlist | 区分视频提取与纯音频直接导入；用户选目标歌单；呈现结果。 | C14/C16 Confirmed；无目标默认、批次归属失败反馈 Open，不自动替用户分配。 |
 | Playlists | 用户自定义歌单新建、打开、重命名、删除。 | 基本管理为保留 Proposal；多成员引用 C11/S7；不把 Liked Songs 当自建歌单。 |
@@ -216,6 +227,7 @@ Import 属于 Home 的流程，Add Tracks/Edit Playlist 属于歌单详情，Pla
 | Personal Notes | Track 属性模块 | Player 标题/正文区域；可选 Profile 索引 | 双字段可空、正文主动打开，不改 Track 名称。 |
 | History | Profile/Home → Listening History | 播放模块触发唯一更新 | 最近回访索引，不是事件明细或累计时长来源。 |
 | Listening Statistics / Media Overview | Profile 概览 | 全局播放提供实际时长 | 当前数量与独立累计值，不建复杂仪表盘。 |
+| Music Moments | Your Space 独立入口 → 音乐时刻时间线 | 关联 Listening 行为与 Memories 中的歌曲属性；笔记编辑跳原歌曲 Notes 入口 | 跨维度组织与呈现，不接管行为记录、歌曲属性或 Collections 整理；规则见第 8.14 节。 |
 | 主题与播放偏好 | Settings 子页 | Player 修改模式/倍速共用偏好 | 保存偏好不自动保存/恢复 Context 或 Queue。 |
 
 全部基础二级页与功能界面均在第 4.1、5–6 节列明；Personal Notes Index 与 About & Local Data 仅按第 4.2 节保留为可选提案。本表不新增页面。
@@ -320,6 +332,92 @@ Emotion 为 Track 的单一主要情绪，可修改/清除；Notes 的 Note Titl
 
 Settings 选择 Light/Dark。[Confirmed C13] 模式/倍速与 Player 的修改共享最后偏好，切 Track 与重开恢复。[C12] 主题持久化、System、首次默认、偏好重置仍为 Proposal/Open；切主题不重建播放上下文或改变进度为保留质量 Proposal。
 
+### 8.14 Music Moments（音乐时刻）
+
+本节内容均为 **Confirmed / 已确认**（S9、MM01–MM09），除第 8.14.9 明确列出的未冻结视觉事项。只规定产品规则与概念，不定义自动识别阈值、算法、数据库结构、API 或未讨论的交互。
+
+#### 8.14.1 功能定位与设计目标
+
+Music Moments 是 Your Space 中的独立功能入口，正式纳入 Hearin V0.3。它记录值得保留的音乐时刻，将歌曲、情绪、个人笔记与客观聆听行为组织成具有时间连续性的个人音乐轨迹。
+
+Music Moments 以歌曲为主体、时间为线索，是音乐时刻的集合，不是普通播放历史，也不是日记本。不要求全部普通播放记录进入此集合。
+
+#### 8.14.2 与现有模块的关系和边界
+
+| 模块 | 职责 | 与 Music Moments 的边界 |
+|---|---|---|
+| Collections | 收藏和整理用户的音频内容。 | Music Moments 不属于 Collections，不改变自定义歌单或 Liked Songs 的组织职责。 |
+| Your Memories | 按照 Emotion 分类管理歌曲及其个人 Notes。 | 主观情绪和歌曲笔记归 Memories；Music Moments 关联和呈现这些既有信息，不建立另一套节点级 Emotion 或 Notes。 |
+| Your Listening | 记录客观聆听行为和相关统计。 | 客观行为归 Listening；Music Moments 选取具有代表性的时刻呈现，不替代原始聆听记录或统计。 |
+| Music Moments | 独立组织和呈现值得保留的音乐时刻，可关联以上不同维度的信息。 | 是 Your Space 中与上述模块并列的独立入口，不隶属于其中任何一个模块。 |
+
+核心原则：**客观聆听行为归属于 Listening，主观情绪和歌曲笔记归属于 Memories，Music Moments 负责跨维度组织与呈现。**
+
+#### 8.14.3 节点生成规则
+
+**系统自动生成**：系统识别具有代表性的客观聆听时刻，生成节点后直接进入时间线，不需用户确认。自动生成是基础能力，不提供关闭自动生成的用户开关；普通播放记录不必全部进入 Music Moments。
+
+系统可以依据具有代表性的客观聆听行为生成节点，但不能仅凭播放时间或行为推断用户情绪。用户在 Memories 或 Player 中普通添加 Emotion、Note，不因此自动生成节点。
+
+**用户手动创建**：用户可直接在 Music Moments 中创建节点。手动节点可完全独立于聆听记录，也可关联歌曲、已有 Emotion、Notes 或聆听活动。手动和自动节点采用统一内容结构，不强制每个节点具备歌曲或聆听信息。此前删除自动节点不限制用户手动创建。
+
+#### 8.14.4 节点编辑与删除规则
+
+用户可编辑节点内容、修改日期、添加或调整关联歌曲、调整代表性歌曲、删除节点，以及手动创建新节点。节点内容编辑不引入独立的节点级笔记编辑系统；歌曲 Notes 的编辑关系见第 8.14.7 节。
+
+删除节点只将其从 Music Moments 移除，不删除原始聆听记录，不连带删除关联的 Memories 内容或歌曲。用户删除自动节点后，系统记住其删除状态，不再重复自动生成同一个节点；用户仍可手动重新创建该日期的节点。此规则不扩大为禁止该日期的手动录入。
+
+#### 8.14.5 日期组织与合并规则
+
+**一个自然日对应一个主节点**，按用户当地时区组织。
+
+- 同一天的自动与手动内容归入同一日期节点，同一天的多个自动聆听特征合并处理。
+- 同一天手动添加的多首歌曲保留在节点内部，不因合并丢弃。
+- 跨越午夜的连续聆听活动归入开始日期，并保留完整聆听信息。
+- 补录历史记忆按实际发生日期归属，不按创建日期归属。
+- 修改日期后若与其他日期节点重合，合并两个节点，保留原有歌曲、情绪、笔记和聆听信息；歌曲属性仍沿用原归属，不转为节点级属性。
+
+日期合并不改变第 8.14.6 节的主视图限制：每日期一个节点、代表性歌曲有则只展示一首、至多一个代表性客观聆听特征。
+
+#### 8.14.6 节点信息结构与展示
+
+每个日期在主视图只展示一个节点，不要求所有节点都具备下表全部内容。
+
+| 信息 | 主视图规则 |
+|---|---|
+| 日期 | 必需，依据实际事件日期。 |
+| 自定义标题 | 可选，只在用户主动填写时展示，不强制填写、不自动生成。 |
+| 代表性歌曲 | 有则展示，只展示一首；没有关联歌曲时不强制展示歌曲区域。 |
+| Emotion | 展示对应歌曲已有的主要情绪标签，不推断或创建日期节点情绪。 |
+| Notes | 展示对应歌曲已有笔记的简短摘要；不另设节点级笔记。 |
+| 聆听特征 | 最多展示一个最具代表性的客观聆听特征，不要求所有节点都有。 |
+
+聆听特征可为单曲循环次数、累计或连续聆听时长、特定时间点的聆听行为，或其他具有代表性的客观播放数据。这里只记录已确认的特征类型，不定义识别指标阈值或排序算法。
+
+**代表性歌曲**：自动节点由系统选择当天最具代表性的一首歌曲用于主视图；用户主动指定时以用户选择优先。系统代表性选择不能覆盖用户选择。
+
+**其他手动添加歌曲**：同日用户手动添加的其他歌曲保留在节点折叠详情内，展开后可查看；不能因为系统选了一首代表歌曲就删除这些手动添加内容。系统自动识别但未选为代表歌曲的其他候选，不进入折叠详情。折叠详情不等于新增独立节点详情页。
+
+#### 8.14.7 歌曲、Emotion、Notes 的关系
+
+坚持以歌曲（Track）为主体：每首歌曲最多一个主要 Emotion；Emotion 属于歌曲，不属于日期节点。同一天的不同歌曲可以有不同 Emotion 与 Notes。
+
+Notes 沿用 Hearin 原有歌曲笔记体系，Music Moments 不新建独立节点级笔记编辑系统。用户希望在音乐星河中编辑笔记时，跳转到对应歌曲原有的 Notes 编辑入口，不另立一份节点备注。可选节点标题与歌曲 Note Title 是不同内容，不将二者混为同一字段或用节点标题替代歌曲笔记。
+
+#### 8.14.8 时间线组织规则
+
+时间线保持纵向连续组织，支持按年份、月份分组，默认最新优先，可切换最早优先，支持按年份、月份快速跳转。
+
+排序依据实际事件日期，不依据节点创建日期。用户补录和修改日期后的节点按相应事件日期组织，并遵守同日合并规则。
+
+#### 8.14.9 视觉设计方向与未冻结事项
+
+**已确认视觉概念：不规则纵向星河轨迹（Organic Constellation Timeline）。** 纵向延伸的轨道具有轻微、不规则的曲线变化，节点沿轨道分布，年份和月份作为时间分隔；可以使用蓝绿色节点和柔和光晕，作为设计方向而非强制的组件视觉规范。
+
+**未冻结**：轨道具体位置、歌曲信息排布、节点形态、间距、卡片形式、是否及如何左右交错，留待后续 Figma 视觉设计探索。时间组织和产品规则已经确认，不因视觉未冻结而重新开放。
+
+本节不扩展通知、筛选器、社交分享或独立节点详情页；不决定自动识别阈值、算法、数据库结构或 API。
+
 ## 9. 核心数据实体与关系
 
 ### 9.1 产品实体
@@ -338,6 +436,7 @@ Settings 选择 Light/Dark。[Confirmed C13] 模式/倍速与 Player 的修改�
 | Emotion | Track 的一个主要情绪或未设置。 | Confirmed C03：可改/清除，不属于成员/播放事件。 |
 | Personal Notes | Track 的 Note Title 与 Note Content。 | Confirmed C04：分别编辑、均可空；标题可显示，正文主动打开。 |
 | Preferences | 应用最后使用的模式、倍速与主题选择概念。 | Confirmed：模式/倍速重开恢复、Light/Dark；主题保存等细节 Open。 |
+| Music Moments 日期节点 | 按实际日期跨维度组织音乐时刻，自动/手动来源统一，一自然日一个主节点。 | Confirmed MM01–MM09；可关联歌曲及其既有 Emotion/Notes、Listening 活动；无节点级 Emotion/Notes；标题可选；删除节点不删来源内容，自动删除状态被记住。产品规则见第 8.14 节，不指定存储结构。 |
 
 ### 9.2 关系图（产品层，不指定数据库结构）
 
@@ -368,6 +467,8 @@ Profile Media Overview ── 当前 Track 数 / 自定义歌单数 / 累计实�
 7. Context/Queue 的应用重开恢复未确认；不能把模式/倍速持久化推导为它们也跨重开保存。
 8. 删除 Track 清 History，并避免集合、Context、Queue 的无效引用；具体当前播放恢复、统计回减政策待后续确认。[确认 + Proposal/Open]
 9. Playlist 删除不删 Track、重命名保留 ID/属性、迁移不重置私人字段为保留 Proposal；不能用失效快照覆盖用户新编辑值。
+
+Music Moments 增补关系：[Confirmed，S9] 日期节点可关联歌曲及客观聆听活动；Emotion、Notes 仍属于对应 Track，同日不同歌曲可有各自属性。节点也可无关联歌曲或聆听记录。日期变更重合则合并并保留关联信息；节点移除不级联删除歌曲、Memories 或原始 Listening 记录；自动节点删除状态用于避免同节点重复自动生成。此处不决定删除 Track 后音乐时刻如何显示等未讨论情形，也不借节点关系改写原模块删除规则。
 
 实体不等于 Store/表。本文不指定新 IndexedDB 版本号、主键/字段类型、缓存算法或全局播放器代码架构。
 
@@ -433,6 +534,7 @@ V1.0 代码读取记录：IndexedDB 名为 Hearin、版本 1，已有 tracks/med
 | V0.3 计划实现，可技术评估/分批 | 分段红心与 Liked Songs、Emotion、Notes | Confirmed C03–C04/C09–C10 | P1：保留全部确认约束，不把清零/保存细节误作范围取消。 |
 | V0.3 计划实现，可技术评估/分批 | History 方案 A、Media Overview 与 Statistics | Confirmed C07–C08/S7 | P1：最小回访和三个指标；不附带复杂仪表盘。 |
 | V0.3 计划实现，可技术评估/分批 | Light/Dark | Confirmed C13 | P1；主题存储 Proposal、System Open，分别处理。 |
+| V0.3 已确认新增范围 | Music Moments 独立入口、自动/手动节点、编辑删除、自然日合并、内容结构与年月时间线 | Confirmed S9/MM01–MM09 | 正式纳入 V0.3；本次未指定 P0/P1、开发顺序或批次，不自行补排期。 |
 | 本版可选增强提案 | Home 摘要、Personal Notes Index、About & Local Data、手动成员排序、批量操作、按红心筛选 | Proposal；等级筛选可暂缓已说明 | 不列确认门槛；若时间不足延后，不削减已确认红心排序。 |
 | 后续暂缓 | AI/Transcript、时间点笔记、标签、复杂统计、云同步、社交、原生 App | 长期方向或 Proposal，非本版确认范围 | 不在本轮扩展 IA。 |
 | 未纳入确认范围 | 搜索、System、断点续播/Context 与 Queue 重开恢复 | Proposal/Open | 后续按所属阶段确认，不因已有技术能力自动上线。 |
@@ -489,7 +591,17 @@ V1.0 代码读取记录：IndexedDB 名为 Hearin、版本 1，已有 tracks/med
 | A36 | 页面切换不改安排 | 在 B/C 临时待播且 Context 有继续位置时切 Home/Profile/Player，当前 Track、Context、Queue 次序均不因页面切换改变。暂停下同样保持。 | Confirmed C15/C17/C20 |
 | A37 | Statistics 与 History 独立 | 重复听增加累计时长但同 Track 仍只有一条 History；清空 History 后媒体和累计时长保留；后续播放重新建立唯一历史行且继续累计。 | Confirmed C07/C08 + S7 Statistics 补充 |
 | A38 | 关闭播放上下文边界 | 主动关闭后 Mini Player 消失；关闭入口与 Track/Context/Queue 的详细处理只按后续获批交互方案验收，不在本文件预设清空/保留。 | Confirmed C17；Open O01 |
-
+| A39 | 独立入口与模块边界 | Music Moments 位于 Your Space，与 Collections、Your Memories、Your Listening 并列；只跨维度组织，不取代 Listening 行为或 Memories 歌曲属性。 | Confirmed MM01–MM02 |
+| A40 | 自动节点生成边界 | 具有代表性的客观聆听时刻自动入时间线，无需确认、无关闭自动生成开关；不要求全部普通播放记录入选；不从行为推断情绪，普通添加 Emotion/Note 不自动建节点。 | Confirmed MM03；不在此定义代表性阈值 |
+| A41 | 手动节点与统一结构 | 可直接手动建节点，独立于聆听记录，也可关联歌曲、已有 Emotion/Notes 或活动；手动/自动共用内容规则，未填写项不被强制补齐。 | Confirmed MM03/MM06 |
+| A42 | 编辑、删除与不重复生成 | 可编辑内容、日期、歌曲关联及代表歌曲、删除和新建；删节点不删原 Listening、Memories 或歌曲；删自动节点后不再重复自动生成同节点，但可手动重建该日期。 | Confirmed MM04 |
+| A43 | 当地自然日合并 | 同一当地自然日的自动/手动内容和多个自动特征归一主节点；同日手动多首保留；改日期与已有节点重合时合并，保留歌曲、情绪、笔记和聆听信息。 | Confirmed MM05 |
+| A44 | 跨午夜与历史补录 | 跨午夜连续活动归开始日期且保留完整信息；补录按实际发生日而非创建日归属；主视图每天只一个节点。 | Confirmed MM05/MM06 |
+| A45 | 主视图信息上限 | 日期必需；标题仅主动填写时显示、不强制或自动生成；有歌曲才展示歌曲区域；Emotion/Notes 读对应歌曲已有值与摘要；客观特征至多一个，不强制所有内容齐备。 | Confirmed MM06 |
+| A46 | 代表歌曲与折叠内容 | 自动选当日一首代表歌曲，用户指定优先；主视图一首；手动添加的其他歌曲在折叠详情保留可查看，不被系统选择删除；未选中的其他自动候选不进折叠详情。 | Confirmed MM06 |
+| A47 | 歌曲属性与笔记编辑 | 每 Track 最多一个主要 Emotion，同日不同歌曲可不同；Notes 沿用原体系，节点不另设情绪/笔记；需编辑笔记时进入对应歌曲原 Notes 入口。 | Confirmed MM07 |
+| A48 | 年月时间线 | 纵向连续，支持年/月分组及快速跳转；默认最新、可切最早；按事件日期排序，补录不按创建日排。 | Confirmed MM08 |
+| A49 | 视觉概念与冻结边界 | 保留不规则纵向星河概念、轻微不规则曲线、沿轨节点及年月分隔；蓝绿色/柔和光晕为可用方向；不将轨道位置、排布、形态、间距、卡片或左右交错当成已冻结规范。 | Confirmed MM09；视觉细化留 Figma |
 
 ### 12.2 交付与评审条件
 
@@ -511,6 +623,7 @@ V1.0 代码读取记录：IndexedDB 名为 Hearin、版本 1，已有 tracks/med
 | C15/C17 | 全局持续播放与 Mini Player | 第 5.3/8.6/9 节；A17/A29/A36/A38。 |
 | C16 | 纯音频 Track 与直接资源 | 第 8.2/9 节；A26/A30。 |
 | C18–C21 | 三种操作、Context/Temporary Queue | 第 8.4–8.5/9 节；A31–A36。 |
+| MM01–MM09 | Music Moments 定位、来源、节点规则、歌曲属性及时间线 | 第 8.14/9 节；A39–A49；视觉只确认概念。 |
 
 ## 13. 已确认产品决策登记表
 
@@ -543,6 +656,22 @@ V1.0 代码读取记录：IndexedDB 名为 Hearin、版本 1，已有 tracks/med
 **S7 结构性补充（Confirmed，未占用或改写 C 编号）**：四个一级页面 Home/Player/Profile/Settings；自定义歌单只引用、不复制媒体；Listening Statistics 与 History 独立且清空 History 不自动清零统计。对应第 4–9 节及 A04/A08/A19/A24/A37。
 
 登记规则：后续文档可以细化，不能未经用户确认更改本表。S7 对 V1.1 Open 的关闭直接生效，无需通过历史缺失回复再次确认。
+
+### 13.1 Music Moments 增补决定登记（2026-11-28）
+
+以下 MM 编号仅登记本轮新增确认，不重编或改写 C01–C21；以 S9 为直接依据。
+
+| ID | 已确认决定 | 规则与验收 |
+|---|---|---|
+| MM01 | Music Moments 正式纳入 V0.3，以歌曲为主体、时间为线索，组织有连续性的私人音乐轨迹。 | 第 8.14.1 节；A39 |
+| MM02 | Your Space 中独立入口；Collections 组织内容，Memories 管情绪/歌曲 Notes，Listening 管客观行为，Moments 跨维度组织呈现。 | 第 8.14.2 节；A39 |
+| MM03 | 自动识别代表性客观时刻直接入线、无确认/关闭开关；不推断情绪、不因普通 Emotion/Note 添加而建节点；手动可独立于聆听且统一结构。 | 第 8.14.3 节；A40–A41 |
+| MM04 | 可编辑内容/日期/歌曲/代表歌曲、删除/手动新建；删除仅移除节点且记住自动节点删除状态，不重复自动生成同节点，仍可手动重建该日。 | 第 8.14.4 节；A42 |
+| MM05 | 按当地自然日一日一主节点，同日合并；跨午夜活动归开始日并保完整信息；历史补录依发生日；改期重合合并且保留全部规定信息。 | 第 8.14.5 节；A43–A44 |
+| MM06 | 日期必需、标题自填可选；主视图一首代表歌曲/至多一个客观特征；用户选曲优先；其他手动歌曲保留折叠区，未选自动候选不进入。 | 第 8.14.6 节；A44–A46 |
+| MM07 | Emotion、Notes 均沿用 Track 属性；每歌最多一个主要情绪；无节点级笔记系统，编辑跳歌曲原 Notes 入口。 | 第 8.14.7 节；A47 |
+| MM08 | 纵向连续，年/月分组与快速跳转；最新默认、可最早；按实际事件日期排序。 | 第 8.14.8 节；A48 |
+| MM09 | 视觉概念为 Organic Constellation Timeline；具体布局和组件外观未冻结，留 Figma 探索。 | 第 8.14.9 节；A49 |
 
 ## 14. 待决策事项
 
@@ -592,6 +721,7 @@ V1.0 代码读取记录：IndexedDB 名为 Hearin、版本 1，已有 tracks/med
 | V1.1 | 2026-11-04 | 修正六项决定：History 方案 A、三项概览、Track 私人属性、红心/Liked Songs、持久偏好及 Light/Dark、导入目标。保留 A01–A28。 |
 | V1.2 | 2026-11-04 | 在 V1.1 上收敛为 16 节：纳入 C15–C21、四页层级/映射、纯音频与全局播放、Context/Queue、独立 Statistics；保留并更新 A01–A28，补 A29–A38；明确文档边界和阶段性 Open。 |
 | V1.2 定向复核 | 2026-11-04 | 仅修正三项及交叉引用：收敛 Play Now 的旧 Context 表述；第 5.1 节改为一级页面职责且不预设四个 Tab；将 Personal Notes Index、About & Local Data 移出基础页面树，保留为可选增强提案。C01–C21、队列规则、范围、全部验收用例与 Open 清单不变。 |
+| V1.2 Music Moments 增补 | 2026-11-28 | 按 S9 在第 8.14 节新增九项产品规则；同步范围、独立入口、页面职责/映射、产品关系、决定登记 MM01–MM09 与验收 A39–A49。保持版本及 16 章体系；旧模块冲突仅记录于第 16.5 节，不自行改写。 |
 
 ### 16.2 定向修订摘要
 
@@ -632,3 +762,24 @@ V1.0 代码读取记录：IndexedDB 名为 Hearin、版本 1，已有 tracks/med
 Mini Player 控制/关闭状态、队列编辑及重复项、情绪词表、Notes 保存与红心清零、模式/临时安排仲裁、历史精确触发/重播点、时长倍速与异常保存、格式兼容/限制、不选歌单默认、System/首次默认、集合动态变化、删除播放项恢复、交付批次及设备门槛。均按第 14 节所属阶段处理；没有为减少 Open 而替用户决策。
 
 本次仅产出文档：未修改 Hearin 项目代码、数据库或 Git 状态；未安装依赖、运行构建、提交或推送。保留 V1.0/V1.1 供追溯。最终候选版交用户评审，至此停止本轮 IA 扩展，不自动进入下一阶段。
+
+### 16.5 Music Moments 增补核对与既有差异记录（2026-11-28）
+
+**本轮改动**：在原 V1.2 内增补第 8.14.1–8.14.9 节，登记 MM01–MM09、A39–A49，并添加 Music Moments 必要的范围、入口、模块职责和产品关系引用；原 C01–C21、A01–A38 与其他模块正文保留。版本不升级，不另生一份需求文档。
+
+**定位核对**：Music Moments 与既有《核心交互设计说明 V1.1》的 Collections/Your Memories/Your Listening 职责可共存。Emotion 与 Notes 仍归 Track；新节点不等于 History 回访索引或每次播放事件；手动独立节点不强制发生过聆听，也不借节点编辑增加第二套歌曲笔记。既有“新写 Note 先有 Emotion”规则不在本轮修改；节点标题不是歌曲 Notes。
+
+**既有差异，先记录、不自行修改冻结决策**：
+
+| 议题 | 原 PRD V1.2 | 已有核心交互 V1.1 | 本轮处理 |
+|---|---|---|---|
+| Your Space 命名与承载 | 原树以 Profile 为一级职责，未列三个分区。 | 第 2 节 Profile/Your Space 最终命名、分区位置及独立路由待确认。 | 本轮已确认 Music Moments 位于 Your Space 且与三模块并列；只对接该入口，不全局重命名旧页面。 |
+| 删除 Track 与历史 | 多处写删除 Track 清对应 History，事件模型未展开。 | U1 区分最近索引与历史事件；已发生事件必须保留，删除后最近列表展示仍待细化。 | Music Moments 删除不删原 Listening；不借本功能改写 Track 删除及历史留存规则。 |
+| Mini Player | C17 等仍记录用户主动关闭情形。 | U2 已改为不提供主动关闭入口。 | 属既有未同步冲突；本轮不改 Mini Player。 |
+| Your Listening 范围、搜索和 System | 原范围只列最小概览，搜索/System 尚未确认。 | U3 已确认 Recent Activity 与四项 Insights/时间选项；U4/U5 确认两级搜索；System 已确认。 | 不借本次增补扩大或缩减这些模块；记录需另行同步，不重新判定已确认规则。 |
+
+Music Moments 的新增规则未发现必须改写上述模块才能成立的直接冲突。自动代表性时刻使用 Listening 的客观信息，不把事件留存、可见 History 索引和 Moments 日期节点混为一体。原文件过往“IA 不再扩展”等收敛表述保留为阶段记录；本轮 S9 明确授权的 Music Moments 是此次限定增补。
+
+**未冻结边界**：只确认不规则纵向星河视觉概念；轨道位置、歌曲排布、节点形态、间距、卡片、左右交错留待 Figma。代表性识别的阈值/算法及数据库/API 不在本次决定范围内，未编写默认方案；未增加节点详情页、通知、筛选器或分享等功能。
+
+**文档自检**：16 个一级章节、C01–C21 与 A01–A38 保留；MM01–MM09 对应九个规则小节，A39–A49 覆盖来源、手动独立、删除记忆、自然日/午夜/改期合并、代表歌曲/折叠内容、歌曲属性、年月排序与视觉边界。Music Moments 仅有一个 Your Space 独立入口，无节点级情绪/笔记归属或技术实现细节。此项检查不代表代码实现或浏览器验收。
