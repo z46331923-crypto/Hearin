@@ -1,0 +1,19 @@
+@font-face {
+  font-family: 'Hearin Inter';
+  src: url('/static/fonts/inter/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.hearin-mobile {
+  --hearin-background: #0e1e2b;
+  --hearin-surface: #132736;
+  --hearin-accent: #8cb6c8;
+  --hearin-muted: #97a7b5;
+  --hearin-text: #f5f6fa;
+  --hearin-space-unit: 4px;
+  --hearin-cover-radius: 6px;
+  background-color: var(--hearin-background);
+  color: var(--hearin-text);
+}

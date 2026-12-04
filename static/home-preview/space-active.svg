@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="68.25 783.5 36 36" width="144" height="144" fill="none"><g filter="url(#filter0_d_135_669)">
+<use xlink:href="#outline" /></g>
+<defs><filter id="filter0_d_135_669" x="68.25" y="783.5" width="36" height="36" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix" />
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+<feOffset />
+<feGaussianBlur stdDeviation="3" />
+<feComposite in2="hardAlpha" operator="out" />
+<feColorMatrix type="matrix" values="0 0 0 0 0.54902 0 0 0 0 0.713726 0 0 0 0 0.784314 0 0 0 0.7 0" />
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_135_669" />
+</filter>
+<g id="outline"><path d="M313.75 810.5V808.5C313.75 807.439 313.329 806.422 312.578 805.672C311.828 804.921 310.811 804.5 309.75 804.5H303.75C302.689 804.5 301.672 804.921 300.922 805.672C300.171 806.422 299.75 807.439 299.75 808.5V810.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#8CB6C8" transform="translate(-220.5 0)" /><path d="M310.75 796.5C310.75 798.709 308.959 800.5 306.75 800.5C304.541 800.5 302.75 798.709 302.75 796.5C302.75 794.291 304.541 792.5 306.75 792.5C308.959 792.5 310.75 794.291 310.75 796.5Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#8CB6C8" transform="translate(-220.5 0)" /></g></defs><use xlink:href="#outline" /></svg>

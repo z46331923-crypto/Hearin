@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="68.25 783.5 36 36" width="144" height="144" fill="none"><g filter="url(#filter0_d_135_669)">
+<use xlink:href="#outline" /></g>
+<defs><filter id="filter0_d_135_669" x="68.25" y="783.5" width="36" height="36" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix" />
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+<feOffset />
+<feGaussianBlur stdDeviation="3" />
+<feComposite in2="hardAlpha" operator="out" />
+<feColorMatrix type="matrix" values="0 0 0 0 0.54902 0 0 0 0 0.713726 0 0 0 0 0.784314 0 0 0 0.7 0" />
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_135_669" />
+</filter>
+<g id="outline"><path d="M89.25 810.5V802.5C89.25 802.235 89.1446 801.98 88.9571 801.793C88.7696 801.605 88.5152 801.5 88.25 801.5H84.25C83.9848 801.5 83.7304 801.605 83.5429 801.793C83.3554 801.98 83.25 802.235 83.25 802.5V810.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#8CB6C8" />
+<path d="M77.25 799.5C77.2499 799.209 77.3133 798.922 77.4358 798.658C77.5582 798.394 77.7368 798.16 77.959 797.972L84.959 791.972C85.32 791.667 85.7774 791.5 86.25 791.5C86.7226 791.5 87.18 791.667 87.541 791.972L94.541 797.972C94.7632 798.16 94.9418 798.394 95.0642 798.658C95.1867 798.922 95.2501 799.209 95.25 799.5V808.5C95.25 809.03 95.0393 809.539 94.6642 809.914C94.2891 810.289 93.7804 810.5 93.25 810.5H79.25C78.7196 810.5 78.2109 810.289 77.8358 809.914C77.4607 809.539 77.25 809.03 77.25 808.5V799.5Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#8CB6C8" />
+</g></defs><use xlink:href="#outline" /></svg>

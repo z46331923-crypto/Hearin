@@ -15,6 +15,10 @@
 		{
 			"path": "pages/extract-test/extract-test",
 			"style": { "navigationBarTitleText": "音频提取 PoC" }
+		},
+		{
+			"path": "pages/home-preview/home-preview",
+			"style": { "navigationStyle": "custom" }
 		}
 	],
 	"globalStyle": {
