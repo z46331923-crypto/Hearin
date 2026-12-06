@@ -9,17 +9,12 @@
           <view class="details"><text>Source name</text><text>Source Type</text><text>Track Count</text></view>
         </view>
       </view>
-      <view class="recent">
-        <view class="section-head">
-          <text class="heading">最近添加</text>
-          <view class="all">全部<image class="chevron" :src="asset('all-chevron.svg')" /></view>
-        </view>
-        <view v-for="cover in previewCovers" :key="cover" class="track">
-          <image class="brush" :src="asset(cover)" />
-          <view class="details track-info"><text>Track Title</text><text class="muted">Original Video · 03:42</text></view>
-          <image class="icon" :src="asset('more.svg')" />
-        </view>
-      </view>
+      <RecentlyAddedSection :tracks="recent.recentTracks" :loading="recent.loading" :error="recent.error" @play="openRecentTrack">
+        <template #artwork="{ track }">
+          <BrushArtwork :src="recent.covers[track.id]?.url" :colors="recent.covers[track.id]?.colors"
+            :status="recent.covers[track.id]?.status || 'pending'" />
+        </template>
+      </RecentlyAddedSection>
     </view>
     <view v-else>Your Space</view>
     <template #mini>
@@ -48,57 +43,73 @@
 import { ref, reactive } from 'vue'
 import { onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import { useMediaImport } from '../../composables/useMediaImport.js'
+import { useRecentTracks } from '../../composables/useRecentTracks.js'
+import RecentlyAddedSection from '../../components/RecentlyAddedSection.vue'
+import BrushArtwork from '../../components/BrushArtwork.vue'
 import ImportFeedbackSheet from '../../components/ImportFeedbackSheet.vue'
 import MobileShell from '../../components/MobileShell.vue'
 import BottomNavigation from '../../components/BottomNavigation.vue'
 
-// Isolated Figma fixture. These images and labels never enter the media library.
-const previewCovers = ['brush-1@4x.png', 'brush-2@4x.png', 'brush-3@4x.png']
+// Continue Listening and Mini Player remain isolated Figma fixtures this round.
 const transportIcons = ['previous.svg', 'play.svg', 'next.svg', 'queue.svg']
 const asset = name => '/static/home-preview/' + name
 const active = ref('home')
 const pageVisible = ref(true)
+const importTask = useMediaImport({ feedback: true, onSaved: track => recent.onSaved(track) })
+const importer = reactive(importTask)
+const recent = reactive(useRecentTracks(importTask.isImporting))
 // Limit the document scrolling override to this visible H5 route.
 const setDocumentScrolling = enabled => {
   // #ifdef H5
   document.documentElement.classList.toggle('hearin-home-preview', enabled)
   // #endif
 }
-onShow(() => { pageVisible.value = true; setDocumentScrolling(true) })
-onHide(() => { pageVisible.value = false; setDocumentScrolling(false) })
-onUnload(() => setDocumentScrolling(false))
+onShow(() => {
+  pageVisible.value = true
+  setDocumentScrolling(true)
+  if (active.value === 'home') void recent.show()
+})
+onHide(() => { pageVisible.value = false; setDocumentScrolling(false); recent.hide() })
+onUnload(() => { setDocumentScrolling(false); recent.hide() })
 
-const importer = reactive(useMediaImport({ feedback: true }))
 const navigate = page => {
-  if (!importer.busy) active.value = page
+  if (importer.busy || active.value === page) return
+  active.value = page
+  if (page === 'home') void recent.show()
+  else recent.hide()
+}
+const openRecentTrack = id => {
+  if (importer.busy) return
+  // Match the existing library: all Tracks in getTracks() order, not the
+  // Recently Added display order. Player retains its current playback rules.
+  const queue = recent.tracks.slice()
+  const currentIndex = queue.findIndex(track => track.id === id)
+  if (currentIndex < 0) return
+  uni.navigateTo({
+    url: '/pages/player/player',
+    success: ({ eventChannel }) => eventChannel.emit('openQueue', { tracks: queue, currentIndex }),
+    fail: error => console.error('无法打开播放器页面：', error)
+  })
 }
 </script>
 
 <style scoped>
 .home { padding: 10px 20px; }
-.header, .source, .section-head, .all, .track, .mini-row, .transport { display: flex; align-items: center; }
-.header, .section-head, .transport { justify-content: space-between; }
+.header, .source, .mini-row, .transport { display: flex; align-items: center; }
+.header, .transport { justify-content: space-between; }
 .header, .source .details {
   font-family: 'Hearin Inter', sans-serif;
   font-weight: 500;
 }
-.source .details { gap: 10px; font-size: 11px; line-height: 13px; color: white; }
+.source .details { gap: 10px; padding: 10px; box-sizing: border-box; font-size: 11px; line-height: 13px; color: white; }
 .header { font-size: 14px; line-height: 17px; height: 44px; color: white; }
 .icon { width: 24px; height: 24px; flex: none; }
 .continue { margin-top: 20px; }
-.heading { display: block; font-size: 16px; line-height: 21px; color: white; }
-.source { padding: 20px 12px 12px; gap: 22px; }
+.heading { display: block; font-family: 'Hearin Home Noto', sans-serif; font-weight: 500; font-size: 16px; line-height: 19px; color: white; }
+.source { margin-top: 10px; padding: 12px; gap: 12px; }
 .source-cover { width: 104px; height: 104px; flex: none; }
 .details { display: flex; flex-direction: column; gap: 8px; font-size: 11px; line-height: 15px; }
-.recent { margin-top: 15px; padding: 0 15px 15px; }
-.section-head { height: 57px; padding: 0 5px; }
-.all { gap: 4px; line-height: 17px; color: var(--hearin-muted); font-size: 14px; }
-.chevron { width: 16px; height: 16px; }
-.track { height: 73.8px; }
-.section-head + .track { margin-top: 7px; }
-.brush { width: 95px; height: 73.8px; flex: none; }
-.track-info, .mini-info { flex: 1; min-width: 0; margin-left: 10px; }
-.track-info { gap: 2px; }
+.mini-info { flex: 1; min-width: 0; padding: 10px; box-sizing: border-box; gap: 10px; font-family: 'Hearin Inter', 'Hearin Home Noto', sans-serif; font-weight: 500; line-height: 13px; }
 .muted { color: var(--hearin-muted); }
 .mini { margin: 0 20px 10px; padding: 10px 0; }
 .progress { height: 3px; background: var(--hearin-surface); border-radius: 1.5px; overflow: hidden; }

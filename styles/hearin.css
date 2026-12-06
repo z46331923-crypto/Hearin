@@ -6,6 +6,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Hearin Home Noto';
+  src: url('/static/fonts/noto-sans-sc/recent-500.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 .hearin-mobile {
   --hearin-background: #0e1e2b;
   --hearin-surface: #132736;
