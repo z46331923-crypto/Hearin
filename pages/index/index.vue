@@ -43,50 +43,17 @@
 <script setup>
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { getTracks, saveTrack, deleteTrack, updateTrackTitle } from '../../services/trackStorage.js'
-import { readDuration } from '../../services/mediaMetadata.js'
-import { extractAudio } from '../../services/audioExtraction.js'
+import { getTracks, deleteTrack, updateTrackTitle } from '../../services/trackStorage.js'
+import { useMediaImport } from '../../composables/useMediaImport.js'
 
 const tracks = ref([])
-const isImporting = ref(false)
-const isCancelling = ref(false)
-const importCurrent = ref(0)
-const importTotal = ref(0)
-const importFileName = ref('')
-const importStage = ref('')
 const pendingDeletes = new Set()
 const pendingRenames = new Set()
-let importAbortController = null
-
-const isAbortError = (error) => error?.name === 'AbortError'
-
-const isQuotaExceededError = (error) => {
-  let current = error
-  const visited = new Set()
-  while (current && !visited.has(current)) {
-    if (current.name === 'QuotaExceededError') return true
-    visited.add(current)
-    current = current.cause
-  }
-  return false
-}
-
-const resetImportState = () => {
-  isImporting.value = false
-  isCancelling.value = false
-  importCurrent.value = 0
-  importTotal.value = 0
-  importFileName.value = ''
-  importStage.value = ''
-  importAbortController = null
-}
-
-const cancelImport = () => {
-  if (!isImporting.value || isCancelling.value) return
-  isCancelling.value = true
-  importStage.value = '正在取消导入'
-  importAbortController?.abort()
-}
+const { isImporting, isCancelling, importCurrent, importTotal,
+  importFileName, importStage, selectVideos, cancelImport } = useMediaImport({
+  beforeImport: () => restorePromise,
+  onSaved: track => tracks.value.push(track)
+})
 
 const renameTrack = async (track) => {
   if (isImporting.value) return
@@ -168,139 +135,6 @@ const openPlayer = (index) => {
   })
 }
 
-const selectVideos = () => {
-  if (isImporting.value) {
-    uni.showToast({ title: '正在导入视频，请稍候', icon: 'none' })
-    return
-  }
-  const input = document.createElement('input')
-
-  input.type = 'file'
-  input.accept = 'video/*'
-  input.multiple = true
-
-  input.onchange = async (event) => {
-    const files = Array.from(event.target.files || [])
-    input.onchange = null
-    if (!files.length) return
-
-    const controller = new AbortController()
-    importAbortController = controller
-    isImporting.value = true
-    isCancelling.value = false
-    importCurrent.value = 1
-    importTotal.value = files.length
-    importFileName.value = files[0].name
-    importStage.value = '正在读取视频信息'
-
-    const results = {
-      complete: 0,
-      originalOnly: 0,
-      failed: 0,
-      quotaExceeded: 0
-    }
-
-    try {
-      // 避免启动恢复的结果覆盖刚导入的数据。
-      await restorePromise
-      // 同一批文件逐个提取，避免多个 FFmpeg Worker 同时占用大量内存。
-      for (let index = 0; index < files.length; index += 1) {
-        if (controller.signal.aborted) break
-
-        const file = files[index]
-        importCurrent.value = index + 1
-        importFileName.value = file.name
-        importStage.value = '正在读取视频信息'
-
-        let duration
-        try {
-          duration = await readDuration(file)
-        } catch (error) {
-          if (controller.signal.aborted) break
-          console.error(`无法读取「${file.name}」的媒体信息，未导入：`, error)
-          results.failed += 1
-          continue
-        }
-        if (controller.signal.aborted) break
-
-        let audioBlob = null
-        try {
-          const extraction = await extractAudio(file, {
-            signal: controller.signal,
-            onStatus: (status) => {
-              if (controller.signal.aborted) return
-              importStage.value = status === 'loading'
-                ? '正在加载音频提取引擎'
-                : '正在提取音频'
-            }
-          })
-          audioBlob = extraction.blob
-        } catch (error) {
-          if (isAbortError(error) || controller.signal.aborted) break
-          console.error(`「${file.name}」音频提取失败，将保存原视频：`, error)
-        }
-        if (controller.signal.aborted) break
-
-        const track = {
-          id: crypto.randomUUID(),
-          title: file.name,
-          originalFileName: file.name,
-          mediaType: file.type,
-          duration,
-          createdAt: Date.now(),
-          mediaId: crypto.randomUUID(),
-          ...(audioBlob ? {
-            audioMediaId: crypto.randomUUID(),
-            audioMediaType: audioBlob.type
-          } : {})
-        }
-
-        importStage.value = '正在保存文件'
-        try {
-          // 保存开始后不再用 AbortSignal 干预，等待 IndexedDB 事务提交或回滚。
-          await saveTrack(track, file, audioBlob)
-          tracks.value.push(track)
-          if (audioBlob) results.complete += 1
-          else results.originalOnly += 1
-        } catch (error) {
-          console.error(`保存「${file.name}」到本地数据库失败，未加入列表：`, error)
-          results.failed += 1
-          if (isQuotaExceededError(error)) results.quotaExceeded += 1
-        }
-
-        // 用户可能在 IndexedDB 事务执行期间点击取消；事务完成后再停止。
-        if (controller.signal.aborted) break
-      }
-    } catch (error) {
-      console.error('批量导入发生未预期错误：', error)
-      if (!controller.signal.aborted) results.failed += 1
-    } finally {
-      const successCount = results.complete + results.originalOnly
-      const wasCancelled = controller.signal.aborted
-      const resultPrefix = wasCancelled ? '已取消导入' : '导入完成'
-      let resultText
-
-      if (!wasCancelled && files.length === 1) {
-        if (results.complete === 1) resultText = '导入成功'
-        else if (results.originalOnly === 1) resultText = '导入成功，音频提取失败，将使用原视频播放'
-        else resultText = '导入失败'
-      } else {
-        resultText = `${resultPrefix}：${successCount} 个成功，${results.failed} 个失败`
-        if (results.originalOnly > 0) {
-          resultText += `，${results.originalOnly} 个将使用原视频播放`
-        }
-      }
-      if (results.quotaExceeded > 0) {
-        resultText += '；浏览器存储空间不足，请清理空间后重试'
-      }
-
-      resetImportState()
-      uni.showToast({ title: resultText, icon: 'none', duration: 3500 })
-    }
-  }
-
-  input.click()
-}
 </script>
 
 <style>

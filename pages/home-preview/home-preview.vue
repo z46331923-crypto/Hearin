@@ -35,14 +35,20 @@
       </view>
     </template>
     <template #navigation>
-      <BottomNavigation :active="active" @navigate="active = $event" @import="openExistingImportPage" />
+      <BottomNavigation :active="active" @navigate="navigate" @import="importer.selectVideos" />
     </template>
   </MobileShell>
+  <ImportFeedbackSheet :visible="importer.visible && pageVisible" :status="importer.status"
+    :cancelling="importer.isCancelling" :current="importer.importCurrent"
+    :total="importer.importTotal" :items="importer.items" :current-index="importer.currentIndex"
+    :progress="importer.progress" @cancel="importer.cancelImport" @dismiss="importer.dismiss" @closed="importer.finishDismiss" />
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { onShow, onHide, onUnload } from '@dcloudio/uni-app'
+import { useMediaImport } from '../../composables/useMediaImport.js'
+import ImportFeedbackSheet from '../../components/ImportFeedbackSheet.vue'
 import MobileShell from '../../components/MobileShell.vue'
 import BottomNavigation from '../../components/BottomNavigation.vue'
 
@@ -51,17 +57,21 @@ const previewCovers = ['brush-1@4x.png', 'brush-2@4x.png', 'brush-3@4x.png']
 const transportIcons = ['previous.svg', 'play.svg', 'next.svg', 'queue.svg']
 const asset = name => '/static/home-preview/' + name
 const active = ref('home')
+const pageVisible = ref(true)
 // Limit the document scrolling override to this visible H5 route.
 const setDocumentScrolling = enabled => {
   // #ifdef H5
   document.documentElement.classList.toggle('hearin-home-preview', enabled)
   // #endif
 }
-onShow(() => setDocumentScrolling(true))
-onHide(() => setDocumentScrolling(false))
+onShow(() => { pageVisible.value = true; setDocumentScrolling(true) })
+onHide(() => { pageVisible.value = false; setDocumentScrolling(false) })
 onUnload(() => setDocumentScrolling(false))
 
-const openExistingImportPage = () => uni.navigateTo({ url: '/pages/index/index' })
+const importer = reactive(useMediaImport({ feedback: true }))
+const navigate = page => {
+  if (!importer.busy) active.value = page
+}
 </script>
 
 <style scoped>
