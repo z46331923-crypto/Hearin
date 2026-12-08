@@ -2,7 +2,7 @@
   <view class="recent" :class="{ 'without-tracks': !tracks.length }">
     <view class="section-head">
       <text class="heading">最近添加</text>
-      <view class="all">全部<image class="chevron" src="/static/home-preview/all-chevron.svg" /></view>
+      <view class="all" role="link" @click="$emit('all')">全部<image class="chevron" src="/static/home-preview/all-chevron.svg" /></view>
     </view>
     <view v-if="!tracks.length" class="state" :aria-busy="loading" role="status" aria-live="polite">
       <image v-if="loading" class="state-icon spinning" src="/static/import-feedback/loader.svg" />
@@ -25,7 +25,7 @@
 
 <script setup>
 defineProps({ tracks: { type: Array, required: true }, loading: Boolean, error: Boolean })
-defineEmits(['play'])
+defineEmits(['play', 'all'])
 const formatDuration = value => {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return '—'
   const seconds = Math.floor(value)

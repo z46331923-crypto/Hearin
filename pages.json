@@ -19,6 +19,10 @@
 		{
 			"path": "pages/home-preview/home-preview",
 			"style": { "navigationStyle": "custom" }
+		},
+		{
+			"path": "pages/all-media/all-media",
+			"style": { "navigationStyle": "custom" }
 		}
 	],
 	"globalStyle": {

@@ -1,0 +1,128 @@
+<template>
+  <MobileShell>
+    <view class="all-media">
+      <view class="header">
+        <button class="back" aria-label="返回上级" :disabled="importer.busy" @click="goBack"><image src="/static/home-preview/all-chevron.svg" /></button>
+        <view class="header-info"><text class="heading">全部媒体</text><text v-if="library.hasLoadedAllTracks" class="count">{{ library.tracks.length }} 曲目</text></view>
+      </view>
+      <view class="search" aria-disabled="true"><image src="/static/home-preview/search.svg" /><text>搜索媒体库</text></view>
+      <view class="action-bar" aria-disabled="true">
+        <view class="play-all"><image src="/static/all-media/play-all.svg" /><text>播放全部</text></view>
+        <view class="sort"><image src="/static/all-media/sort.svg" /><text>最近添加</text><image src="/static/all-media/chevron.svg" /></view>
+      </view>
+      <view v-if="!library.tracks.length" class="state" role="status" aria-live="polite" :aria-busy="library.loading">
+        <image class="state-icon" :class="{ spinning: library.loading }" :src="stateIcon" />
+        <template v-if="!library.loading">
+          <text class="state-title">{{ library.error ? '暂时无法加载媒体' : '这里空空的~' }}</text>
+          <text class="state-detail">{{ library.error ? '请稍后重试' : '点击下方导入按钮，添加你的媒体' }}</text>
+          <button v-if="library.error" class="retry" @click="library.refresh">重试</button>
+        </template>
+      </view>
+      <view v-else>
+        <view v-if="library.error" class="refresh-error"><text>暂时无法加载媒体</text><button class="retry" @click="library.refresh">重试</button></view>
+        <MediaTrackRow v-for="(track, index) in library.displayTracks" :key="track.id" :track="track" :index="index"
+          :active="coversEnabled" :cover="covers[track.id]" @visibility="setVisible" />
+      </view>
+    </view>
+    <template #mini>
+      <!-- Existing visual fixture only; no global playback state in this phase. -->
+      <view class="mini"><view class="progress"><view /></view><view class="mini-row">
+        <image class="mini-cover" src="/static/home-preview/mini.png" mode="aspectFill" />
+        <view class="mini-info"><text>Track Title</text><text class="muted">Metadata</text></view>
+        <view class="transport"><image v-for="icon in transport" :key="icon" class="transport-icon" :src="'/static/home-preview/' + icon" /></view>
+      </view></view>
+    </template>
+    <template #navigation><BottomNavigation active="home" @navigate="goHome" @import="importer.selectVideos" /></template>
+  </MobileShell>
+  <ImportFeedbackSheet :visible="importer.visible && pageVisible" :status="importer.status"
+    :cancelling="importer.isCancelling" :current="importer.importCurrent"
+    :total="importer.importTotal" :items="importer.items" :current-index="importer.currentIndex"
+    :progress="importer.progress" @cancel="importer.cancelImport" @dismiss="importer.dismiss" @closed="importer.finishDismiss" />
+</template>
+<script setup>
+import { computed, reactive, toRef, ref } from 'vue'
+import { onShow, onHide, onUnload } from '@dcloudio/uni-app'
+import MobileShell from '../../components/MobileShell.vue'
+import BottomNavigation from '../../components/BottomNavigation.vue'
+import MediaTrackRow from '../../components/MediaTrackRow.vue'
+import ImportFeedbackSheet from '../../components/ImportFeedbackSheet.vue'
+import { useMediaImport } from '../../composables/useMediaImport.js'
+import { useAllMedia } from '../../composables/useAllMedia.js'
+import { useAllMediaCovers } from '../../composables/useAllMediaCovers.js'
+const pageVisible = ref(true)
+const library = reactive(useAllMedia())
+const importer = reactive(useMediaImport({ feedback: true, onSaved: library.onSaved }))
+const coversEnabled = computed(() => library.active && !importer.busy)
+const { covers, setVisible } = useAllMediaCovers(toRef(library, 'displayTracks'), coversEnabled)
+const transport = ['previous.svg', 'play.svg', 'next.svg', 'queue.svg']
+const stateIcon = computed(() => library.loading ? '/static/import-feedback/loader.svg'
+  : '/static/home-preview/' + (library.error ? 'alert-circle.svg' : 'images-empty.svg'))
+const documentScroll = enabled => {
+  // #ifdef H5
+  document.documentElement.classList.toggle('hearin-all-media', enabled)
+  // #endif
+}
+onShow(() => { pageVisible.value = true; documentScroll(true); void library.show() })
+const hide = () => { pageVisible.value = false; documentScroll(false); library.hide() }
+onHide(hide)
+onUnload(hide)
+const goHome = tab => {
+  if (importer.busy || !['home', 'space'].includes(tab)) return
+  const pages = getCurrentPages()
+  if (pages[pages.length - 2]?.route === 'pages/home-preview/home-preview') {
+    uni.$emit('hearin:navigateHome', tab)
+    uni.navigateBack()
+  } else uni.redirectTo({ url: '/pages/home-preview/home-preview?tab=' + tab })
+}
+const goBack = () => {
+  if (importer.busy) return
+  if (getCurrentPages().length > 1) uni.navigateBack()
+  else goHome('home')
+}
+
+</script>
+<style>
+/* Scope uni-app document scrolling overrides to this visible route. */
+html.hearin-all-media, html.hearin-all-media body, html.hearin-all-media #app,
+html.hearin-all-media uni-app, html.hearin-all-media uni-page,
+html.hearin-all-media uni-page-wrapper, html.hearin-all-media uni-page-body { height: auto; min-height: 100%; overflow: visible; }
+html.hearin-all-media { background: #0e1e2b; }
+</style>
+<style scoped>
+.all-media { padding: 10px 10px 20px; font-family: 'Hearin Inter', 'Hearin Home Noto', sans-serif; font-weight: 500; }
+.header { height: 61px; padding: 10px 10px 10px 0; box-sizing: border-box; display: flex; align-items: center; gap: 4px; }
+.header-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.back { width: 44px; height: 44px; flex: none; margin: 0; padding: 10px; border-radius: 0; background: transparent; display: flex; align-items: center; justify-content: center; }
+.back::after { border: 0; }
+.back image { width: 24px; height: 24px; transform: rotate(180deg); }
+.heading { font-size: 20px; line-height: 24px; color: white; }
+.count { color: var(--hearin-muted); font-size: 11px; line-height: 13px; }
+.search { height: 44px; margin-top: 10px; border-radius: 10px; background: var(--hearin-surface); padding: 0 12px; display: flex; align-items: center; gap: 12px; color: var(--hearin-muted); font-size: 13px; line-height: 16px; }
+.search image { width: 24px; height: 24px; }
+.action-bar { height: 40px; margin: 20px 10px 16px; display: flex; align-items: center; justify-content: space-between; }
+.play-all { width: 106px; height: 40px; border-radius: 12px; background: var(--hearin-accent); display: flex; align-items: center; justify-content: center; gap: 8px; color: black; font-size: 12px; line-height: 14px; }
+.play-all image { width: 24px; height: 24px; }
+.sort { display: flex; align-items: center; gap: 4px; color: var(--hearin-muted); font-size: 12px; line-height: 14px; }
+.sort image { width: 16px; height: 16px; }
+.state { min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.state-icon { width: 45px; height: 45px; }
+.state-title { font-size: 14px; line-height: 17px; }
+.state-detail { color: var(--hearin-muted); font-size: 12px; line-height: 14px; }
+.retry { margin: 0; padding: 4px 12px; background: transparent; color: var(--hearin-accent); font-size: 12px; line-height: 24px; }
+.retry::after { border: 0; }
+.refresh-error { display: flex; align-items: center; justify-content: center; color: var(--hearin-muted); font-size: 12px; }
+.mini { margin: 0 20px 10px; padding: 10px 0; font-family: 'Hearin Inter', 'Hearin Home Noto', sans-serif; font-weight: 500; }
+.progress { height: 3px; background: var(--hearin-surface); border-radius: 1.5px; overflow: hidden; }
+.progress > view { width: 100px; height: 100%; background: var(--hearin-accent); }
+.mini-row { height: 56px; margin-top: 10px; display: flex; align-items: center; }
+.mini-cover { width: 48px; height: 48px; border-radius: 6px; flex: none; }
+.mini-info { flex: 1; min-width: 0; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-size: 11px; line-height: 13px; }
+.mini-info text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.muted { color: var(--hearin-muted); }
+.transport { width: 53%; display: flex; align-items: center; justify-content: flex-start; column-gap: min(6.36vw, calc((100% - 96px) / 3), 25px); }
+.transport-icon:last-child { margin-left: auto; }
+.transport-icon { width: 24px; height: 24px; flex: none; }
+.spinning { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinning { animation: none; } }
+</style>

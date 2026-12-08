@@ -9,7 +9,7 @@
           <view class="details"><text>Source name</text><text>Source Type</text><text>Track Count</text></view>
         </view>
       </view>
-      <RecentlyAddedSection :tracks="recent.recentTracks" :loading="recent.loading" :error="recent.error" @play="openRecentTrack">
+      <RecentlyAddedSection :tracks="recent.recentTracks" :loading="recent.loading" :error="recent.error" @play="openRecentTrack" @all="openAllMedia">
         <template #artwork="{ track }">
           <BrushArtwork :src="recent.covers[track.id]?.url" :colors="recent.covers[track.id]?.colors"
             :status="recent.covers[track.id]?.status || 'pending'" />
@@ -41,7 +41,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
-import { onShow, onHide, onUnload } from '@dcloudio/uni-app'
+import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import { useMediaImport } from '../../composables/useMediaImport.js'
 import { useRecentTracks } from '../../composables/useRecentTracks.js'
 import RecentlyAddedSection from '../../components/RecentlyAddedSection.vue'
@@ -54,6 +54,10 @@ import BottomNavigation from '../../components/BottomNavigation.vue'
 const transportIcons = ['previous.svg', 'play.svg', 'next.svg', 'queue.svg']
 const asset = name => '/static/home-preview/' + name
 const active = ref('home')
+onLoad(options => {
+  if (options?.tab === 'space') active.value = 'space'
+  uni.$on('hearin:navigateHome', navigate)
+})
 const pageVisible = ref(true)
 const importTask = useMediaImport({ feedback: true, onSaved: track => recent.onSaved(track) })
 const importer = reactive(importTask)
@@ -70,13 +74,16 @@ onShow(() => {
   if (active.value === 'home') void recent.show()
 })
 onHide(() => { pageVisible.value = false; setDocumentScrolling(false); recent.hide() })
-onUnload(() => { setDocumentScrolling(false); recent.hide() })
+onUnload(() => { uni.$off('hearin:navigateHome', navigate); setDocumentScrolling(false); recent.hide() })
 
 const navigate = page => {
   if (importer.busy || active.value === page) return
   active.value = page
   if (page === 'home') void recent.show()
   else recent.hide()
+}
+const openAllMedia = () => {
+  if (!importer.busy) uni.navigateTo({ url: '/pages/all-media/all-media' })
 }
 const openRecentTrack = id => {
   if (importer.busy) return
