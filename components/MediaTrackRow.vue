@@ -1,5 +1,7 @@
 <template>
-  <view ref="row" class="media-row" :class="{ 'search-result': searching }">
+  <view ref="row" class="media-row" :class="{ 'search-result': searching }" role="button"
+    :aria-label="'播放 ' + track.title" :aria-disabled="playDisabled" :tabindex="playDisabled ? -1 : 0"
+    @click="play" @keydown.enter.prevent="play" @keydown.space.prevent="play">
     <text v-if="!searching" class="number">{{ String(index + 1).padStart(2, '0') }}</text>
     <view v-if="!searching" class="artwork">
       <image v-if="cover?.url && !imageFailed" class="cover" :src="cover.url" mode="aspectFill" @error="imageFailed = true" />
@@ -18,8 +20,9 @@
 </template>
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
-const props = defineProps({ track: { type: Object, required: true }, index: Number, cover: Object, active: Boolean, searching: Boolean })
-const emit = defineEmits(['visibility'])
+const props = defineProps({ track: { type: Object, required: true }, index: Number, cover: Object, active: Boolean, searching: Boolean, playDisabled: Boolean })
+const emit = defineEmits(['visibility', 'play'])
+const play = () => { if (!props.playDisabled) emit('play', props.track.id) }
 const row = ref(null)
 const imageFailed = ref(false)
 const pending = computed(() => !props.cover || ['pending', 'loading'].includes(props.cover.status))

@@ -12,7 +12,8 @@
         <button v-if="library.searching" class="clear-search" aria-label="清除搜索" @click="library.query = ''"><image src="/static/all-media/clear.svg" /></button>
       </view>
       <view v-if="!library.searching" class="action-bar">
-        <view class="play-all" aria-disabled="true"><image src="/static/all-media/play-all.svg" /><text>播放全部</text></view>
+        <view class="play-all" role="button" :aria-disabled="!canPlay" :tabindex="canPlay ? 0 : -1"
+          @click="playAll" @keydown.enter.prevent="playAll" @keydown.space.prevent="playAll"><image src="/static/all-media/play-all.svg" /><text>播放全部</text></view>
         <MediaSortMenu :value="library.sortMode" :active="pageVisible && !importer.busy" @select="library.setSortMode" />
       </view>
       <view v-if="!library.tracks.length && (!library.searching || library.loading || library.error || !library.hasLoadedAllTracks)" class="state" role="status" aria-live="polite" :aria-busy="library.loading">
@@ -31,7 +32,7 @@
           <text class="state-detail">试试其他关键词吧~</text>
         </view>
         <MediaTrackRow v-for="(track, index) in library.displayTracks" :key="track.id" :track="track" :index="index"
-          :searching="library.searching" :active="coversEnabled" :cover="covers[track.id]" @visibility="setVisible" />
+          :searching="library.searching" :active="coversEnabled" :cover="covers[track.id]" :play-disabled="!canPlay" @visibility="setVisible" @play="openTrack" />
       </view>
     </view>
     <template #mini>
@@ -42,7 +43,7 @@
         <view class="transport"><image v-for="icon in transport" :key="icon" class="transport-icon" :src="'/static/home-preview/' + icon" /></view>
       </view></view>
     </template>
-    <template #navigation><BottomNavigation active="home" @navigate="goHome" @import="importer.selectVideos" /></template>
+    <template #navigation><BottomNavigation active="home" @navigate="goHome" @import="selectVideos" /></template>
   </MobileShell>
   <ImportFeedbackSheet :visible="importer.visible && pageVisible" :status="importer.status"
     :cancelling="importer.isCancelling" :current="importer.importCurrent"
@@ -61,8 +62,30 @@ import { useMediaImport } from '../../composables/useMediaImport.js'
 import { useAllMedia } from '../../composables/useAllMedia.js'
 import { useAllMediaCovers } from '../../composables/useAllMediaCovers.js'
 const pageVisible = ref(true)
+const openingPlayer = ref(false)
 const library = reactive(useAllMedia())
 const importer = reactive(useMediaImport({ feedback: true, onSaved: library.onSaved }))
+const canPlay = computed(() => pageVisible.value && !openingPlayer.value && !importer.busy &&
+  library.hasLoadedAllTracks && !library.loading && !library.error && library.tracks.length > 0)
+// Match Home: the full storage-order snapshot is the queue, never displayTracks.
+const openTrack = id => {
+  if (!canPlay.value) return
+  const queue = library.tracks.slice()
+  const currentIndex = queue.findIndex(track => track.id === id)
+  if (currentIndex < 0) return
+  openingPlayer.value = true
+  uni.navigateTo({
+    url: '/pages/player/player',
+    success: ({ eventChannel }) => eventChannel.emit('openQueue', { tracks: queue, currentIndex }),
+    // Keep the lock after success; returning via onShow releases it.
+    fail: () => {
+      openingPlayer.value = false
+      uni.showToast({ title: '暂时无法打开播放器，请重试', icon: 'none' })
+    }
+  })
+}
+const playAll = () => openTrack(library.tracks[0]?.id)
+const selectVideos = () => { if (!openingPlayer.value && pageVisible.value) importer.selectVideos() }
 const coversEnabled = computed(() => library.active && !importer.busy && !library.searching)
 const { covers, setVisible } = useAllMediaCovers(toRef(library, 'displayTracks'), coversEnabled)
 const transport = ['previous.svg', 'play.svg', 'next.svg', 'queue.svg']
@@ -73,12 +96,12 @@ const documentScroll = enabled => {
   document.documentElement.classList.toggle('hearin-all-media', enabled)
   // #endif
 }
-onShow(() => { pageVisible.value = true; documentScroll(true); void library.show() })
+onShow(() => { openingPlayer.value = false; pageVisible.value = true; documentScroll(true); void library.show() })
 const hide = () => { pageVisible.value = false; documentScroll(false); library.hide() }
 onHide(hide)
 onUnload(hide)
 const goHome = tab => {
-  if (importer.busy || !['home', 'space'].includes(tab)) return
+  if (importer.busy || openingPlayer.value || !['home', 'space'].includes(tab)) return
   const pages = getCurrentPages()
   if (pages[pages.length - 2]?.route === 'pages/home-preview/home-preview') {
     uni.$emit('hearin:navigateHome', tab)
@@ -86,7 +109,7 @@ const goHome = tab => {
   } else uni.redirectTo({ url: '/pages/home-preview/home-preview?tab=' + tab })
 }
 const goBack = () => {
-  if (importer.busy) return
+  if (importer.busy || openingPlayer.value) return
   if (getCurrentPages().length > 1) uni.navigateBack()
   else goHome('home')
 }
