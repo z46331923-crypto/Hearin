@@ -1,16 +1,21 @@
 <template>
   <MobileShell>
-    <view class="all-media">
+    <view class="all-media" :class="{ searching: library.searching }">
       <view class="header">
         <button class="back" aria-label="返回上级" :disabled="importer.busy" @click="goBack"><image src="/static/home-preview/all-chevron.svg" /></button>
-        <view class="header-info"><text class="heading">全部媒体</text><text v-if="library.hasLoadedAllTracks" class="count">{{ library.tracks.length }} 曲目</text></view>
+        <view class="header-info"><text class="heading">全部媒体</text><text v-if="library.hasLoadedAllTracks && !library.searching" class="count">{{ library.tracks.length }} 曲目</text></view>
       </view>
-      <view class="search" aria-disabled="true"><image src="/static/home-preview/search.svg" /><text>搜索媒体库</text></view>
-      <view class="action-bar" aria-disabled="true">
+      <view class="search">
+        <image src="/static/home-preview/search.svg" />
+        <input v-model="library.query" class="search-input" type="text" confirm-type="search" :maxlength="-1"
+          placeholder="搜索媒体库" placeholder-class="search-placeholder" aria-label="搜索媒体库" />
+        <button v-if="library.searching" class="clear-search" aria-label="清除搜索" @click="library.query = ''"><image src="/static/all-media/clear.svg" /></button>
+      </view>
+      <view v-if="!library.searching" class="action-bar" aria-disabled="true">
         <view class="play-all"><image src="/static/all-media/play-all.svg" /><text>播放全部</text></view>
         <view class="sort"><image src="/static/all-media/sort.svg" /><text>最近添加</text><image src="/static/all-media/chevron.svg" /></view>
       </view>
-      <view v-if="!library.tracks.length" class="state" role="status" aria-live="polite" :aria-busy="library.loading">
+      <view v-if="!library.tracks.length && (!library.searching || library.loading || library.error || !library.hasLoadedAllTracks)" class="state" role="status" aria-live="polite" :aria-busy="library.loading">
         <image class="state-icon" :class="{ spinning: library.loading }" :src="stateIcon" />
         <template v-if="!library.loading">
           <text class="state-title">{{ library.error ? '暂时无法加载媒体' : '这里空空的~' }}</text>
@@ -18,10 +23,15 @@
           <button v-if="library.error" class="retry" @click="library.refresh">重试</button>
         </template>
       </view>
-      <view v-else>
+      <view v-else :class="{ 'search-results': library.searching }">
         <view v-if="library.error" class="refresh-error"><text>暂时无法加载媒体</text><button class="retry" @click="library.refresh">重试</button></view>
+        <view v-if="library.searching && !library.displayTracks.length && !library.error" class="search-empty" role="status" aria-live="polite">
+          <image src="/static/all-media/search-empty.svg" />
+          <text class="state-title">无搜索结果</text>
+          <text class="state-detail">试试其他关键词吧~</text>
+        </view>
         <MediaTrackRow v-for="(track, index) in library.displayTracks" :key="track.id" :track="track" :index="index"
-          :active="coversEnabled" :cover="covers[track.id]" @visibility="setVisible" />
+          :searching="library.searching" :active="coversEnabled" :cover="covers[track.id]" @visibility="setVisible" />
       </view>
     </view>
     <template #mini>
@@ -52,7 +62,7 @@ import { useAllMediaCovers } from '../../composables/useAllMediaCovers.js'
 const pageVisible = ref(true)
 const library = reactive(useAllMedia())
 const importer = reactive(useMediaImport({ feedback: true, onSaved: library.onSaved }))
-const coversEnabled = computed(() => library.active && !importer.busy)
+const coversEnabled = computed(() => library.active && !importer.busy && !library.searching)
 const { covers, setVisible } = useAllMediaCovers(toRef(library, 'displayTracks'), coversEnabled)
 const transport = ['previous.svg', 'play.svg', 'next.svg', 'queue.svg']
 const stateIcon = computed(() => library.loading ? '/static/import-feedback/loader.svg'
@@ -98,7 +108,16 @@ html.hearin-all-media { background: #0e1e2b; }
 .heading { font-size: 20px; line-height: 24px; color: white; }
 .count { color: var(--hearin-muted); font-size: 11px; line-height: 13px; }
 .search { height: 44px; margin-top: 10px; border-radius: 10px; background: var(--hearin-surface); padding: 0 12px; display: flex; align-items: center; gap: 12px; color: var(--hearin-muted); font-size: 13px; line-height: 16px; }
-.search image { width: 24px; height: 24px; }
+.search > image { width: 24px; height: 24px; flex: none; }
+.search-input { flex: 1; min-width: 0; height: 44px; font: inherit; color: white; }
+.search :deep(.search-placeholder) { color: var(--hearin-muted); }
+.clear-search { width: 44px; height: 44px; flex: none; margin: 0 -10px 0 0; padding: 10px; display: flex; align-items: center; justify-content: center; background: transparent; border-radius: 0; }
+.clear-search::after { border: 0; }
+.clear-search image { width: 24px; height: 24px; }
+.searching .header-info { align-self: flex-start; }
+.search-results { margin-top: 10px; }
+.search-empty { padding-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.search-empty > image { width: 45px; height: 45px; }
 .action-bar { height: 40px; margin: 20px 10px 16px; display: flex; align-items: center; justify-content: space-between; }
 .play-all { width: 106px; height: 40px; border-radius: 12px; background: var(--hearin-accent); display: flex; align-items: center; justify-content: center; gap: 8px; color: black; font-size: 12px; line-height: 14px; }
 .play-all image { width: 24px; height: 24px; }

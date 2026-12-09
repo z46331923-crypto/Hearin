@@ -4,14 +4,20 @@ import { getTracks } from '../services/trackStorage.js'
 export const useAllMedia = () => {
   // Keep storage order separate from the newest-first presentation.
   const tracks = ref([])
+  const query = ref('')
+  const searching = computed(() => query.value.length > 0)
   const loading = ref(true)
   const error = ref(false)
   const hasLoadedAllTracks = ref(false)
   const active = ref(false)
   let version = 0
   let mutationVersion = 0
-  const displayTracks = computed(() => tracks.value.slice().sort((a, b) =>
-    b.createdAt - a.createdAt || a.id.localeCompare(b.id)))
+  const displayTracks = computed(() => {
+    const keyword = query.value.toLowerCase()
+    return tracks.value.filter(track => !searching.value ||
+      (typeof track.title === 'string' && track.title.toLowerCase().includes(keyword)))
+      .sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id))
+  })
   const refresh = async () => {
     if (!active.value) return
     const request = ++version
@@ -38,5 +44,5 @@ export const useAllMedia = () => {
   const show = () => { active.value = true; return refresh() }
   const hide = () => { active.value = false; version += 1; loading.value = false }
   onScopeDispose(hide)
-  return { tracks, displayTracks, loading, error, hasLoadedAllTracks, active, refresh, onSaved, show, hide }
+  return { tracks, query, searching, displayTracks, loading, error, hasLoadedAllTracks, active, refresh, onSaved, show, hide }
 }

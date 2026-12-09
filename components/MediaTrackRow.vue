@@ -1,7 +1,7 @@
 <template>
-  <view ref="row" class="media-row">
-    <text class="number">{{ String(index + 1).padStart(2, '0') }}</text>
-    <view class="artwork">
+  <view ref="row" class="media-row" :class="{ 'search-result': searching }">
+    <text v-if="!searching" class="number">{{ String(index + 1).padStart(2, '0') }}</text>
+    <view v-if="!searching" class="artwork">
       <image v-if="cover?.url && !imageFailed" class="cover" :src="cover.url" mode="aspectFill" @error="imageFailed = true" />
       <image v-else class="placeholder" :class="{ spinning: pending }" :src="pending ? '/static/import-feedback/loader.svg' : '/static/home-preview/image-off.svg'" />
     </view>
@@ -10,7 +10,7 @@
       <text class="detail" :title="source">{{ source }}</text>
       <text class="detail">{{ duration }}</text>
     </view>
-    <view class="actions" aria-hidden="true">
+    <view class="actions" aria-hidden="true" @click.stop>
       <image src="/static/all-media/heart.svg" />
       <image src="/static/all-media/more.svg" />
     </view>
@@ -18,7 +18,7 @@
 </template>
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
-const props = defineProps({ track: { type: Object, required: true }, index: Number, cover: Object, active: Boolean })
+const props = defineProps({ track: { type: Object, required: true }, index: Number, cover: Object, active: Boolean, searching: Boolean })
 const emit = defineEmits(['visibility'])
 const row = ref(null)
 const imageFailed = ref(false)
@@ -72,6 +72,8 @@ onBeforeUnmount(() => { generation += 1; disconnect() })
 <style scoped>
 .media-row { position: relative; height: 88px; display: flex; align-items: center; min-width: 0; padding: 0 20px; box-sizing: border-box; font-family: 'Hearin Inter', 'Hearin Home Noto', sans-serif; font-weight: 500; }
 .media-row::after { content: ''; position: absolute; bottom: 0; left: 58px; right: 20px; height: 1px; background: #243948; opacity: .4; }
+.search-result { height: 80px; }
+.search-result::after { display: none; }
 .number { width: 27px; margin-right: 10px; flex: none; color: var(--hearin-muted); font-size: 13px; line-height: 16px; }
 .artwork { width: 48px; height: 48px; border-radius: 6px; flex: none; overflow: hidden; background: var(--hearin-surface); display: flex; align-items: center; justify-content: center; }
 .cover { width: 48px; height: 48px; }
