@@ -11,9 +11,9 @@
           placeholder="搜索媒体库" placeholder-class="search-placeholder" aria-label="搜索媒体库" />
         <button v-if="library.searching" class="clear-search" aria-label="清除搜索" @click="library.query = ''"><image src="/static/all-media/clear.svg" /></button>
       </view>
-      <view v-if="!library.searching" class="action-bar" aria-disabled="true">
-        <view class="play-all"><image src="/static/all-media/play-all.svg" /><text>播放全部</text></view>
-        <view class="sort"><image src="/static/all-media/sort.svg" /><text>最近添加</text><image src="/static/all-media/chevron.svg" /></view>
+      <view v-if="!library.searching" class="action-bar">
+        <view class="play-all" aria-disabled="true"><image src="/static/all-media/play-all.svg" /><text>播放全部</text></view>
+        <MediaSortMenu :value="library.sortMode" :active="pageVisible && !importer.busy" @select="library.setSortMode" />
       </view>
       <view v-if="!library.tracks.length && (!library.searching || library.loading || library.error || !library.hasLoadedAllTracks)" class="state" role="status" aria-live="polite" :aria-busy="library.loading">
         <image class="state-icon" :class="{ spinning: library.loading }" :src="stateIcon" />
@@ -55,6 +55,7 @@ import { onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import MobileShell from '../../components/MobileShell.vue'
 import BottomNavigation from '../../components/BottomNavigation.vue'
 import MediaTrackRow from '../../components/MediaTrackRow.vue'
+import MediaSortMenu from '../../components/MediaSortMenu.vue'
 import ImportFeedbackSheet from '../../components/ImportFeedbackSheet.vue'
 import { useMediaImport } from '../../composables/useMediaImport.js'
 import { useAllMedia } from '../../composables/useAllMedia.js'
@@ -121,8 +122,6 @@ html.hearin-all-media { background: #0e1e2b; }
 .action-bar { height: 40px; margin: 20px 10px 16px; display: flex; align-items: center; justify-content: space-between; }
 .play-all { width: 106px; height: 40px; border-radius: 12px; background: var(--hearin-accent); display: flex; align-items: center; justify-content: center; gap: 8px; color: black; font-size: 12px; line-height: 14px; }
 .play-all image { width: 24px; height: 24px; }
-.sort { display: flex; align-items: center; gap: 4px; color: var(--hearin-muted); font-size: 12px; line-height: 14px; }
-.sort image { width: 16px; height: 16px; }
 .state { min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
 .state-icon { width: 45px; height: 45px; }
 .state-title { font-size: 14px; line-height: 17px; }
